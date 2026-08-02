@@ -1,0 +1,258 @@
+Put your HTML text here<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOTOR MASTER PRO: 4-Option Challenge</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Syncopate:wght@700&family=Teko:wght@400;600&display=swap');
+
+        :root {
+            --neon-blue: #00d2ff;
+            --neon-green: #39ff14;
+            --neon-red: #ff3131;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            background: radial-gradient(circle at center, #111 0%, #000 100%);
+            color: #fff;
+            font-family: 'Teko', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            text-transform: uppercase;
+        }
+
+        #game-frame {
+            width: 1000px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(0, 210, 255, 0.2);
+            border-radius: 50px;
+            padding: 40px;
+            box-shadow: 0 0 100px rgba(0, 210, 255, 0.1);
+            position: relative;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 2px solid #333;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        .title {
+            font-family: 'Syncopate', sans-serif;
+            font-size: 26px;
+            background: linear-gradient(to right, var(--neon-blue), #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(0,0,0,0.4);
+            padding: 10px;
+            border-radius: 15px;
+            border: 1px solid #222;
+            text-align: center;
+        }
+
+        .val { font-size: 2.5rem; color: var(--neon-blue); display: block; line-height: 1; }
+        .lbl { font-size: 1rem; color: #777; }
+
+        .question-box {
+            background: rgba(0,0,0,0.7);
+            border: 1px solid var(--neon-blue);
+            border-radius: 20px;
+            padding: 30px;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-bottom: 30px;
+            box-shadow: inset 0 0 30px rgba(0, 210, 255, 0.1);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        button {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid #444;
+            color: #ddd;
+            padding: 20px;
+            font-size: 1.6rem;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-family: 'Teko', sans-serif;
+            text-align: left;
+            padding-left: 30px;
+        }
+
+        button:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 40px var(--neon-blue);
+            transform: translateY(-5px);
+        }
+
+        .feedback {
+            height: 40px;
+            margin-top: 25px;
+            font-size: 1.5rem;
+            letter-spacing: 3px;
+        }
+
+        /* تأثيرات الإجابة */
+        .correct-flash { animation: pulse-green 0.5s; }
+        .wrong-flash { animation: shake-red 0.5s; }
+
+        @keyframes pulse-green { 0% { box-shadow: 0 0 0px var(--neon-green); } 50% { box-shadow: 0 0 50px var(--neon-green); } }
+        @keyframes shake-red {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-frame">
+    <div class="dashboard-header">
+        <div class="title">ENGINE ECU UNIT v4.0</div>
+        <div id="lvl-status" style="color: var(--neon-blue);">LVL 1: ONLINE</div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card"><span class="val" id="rpm">0</span><span class="lbl">RPM SPEED</span></div>
+        <div class="stat-card"><span class="val" id="temp">0%</span><span class="lbl">CORE SYNC</span></div>
+        <div class="stat-card"><span class="val" id="prog">0/21</span><span class="lbl">STAGES COMPLETED</span></div>
+    </div>
+
+    <div class="question-box" id="q-box">SYSTEM INITIALIZING...</div>
+
+    <div class="options-grid" id="opt-grid"></div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <!-- الأصوات -->
+    <audio id="snd-vroom" src="https://www.soundjay.com/transportation/sounds/car-accelerating-01.mp3"></audio>
+    <audio id="snd-fail" src="https://www.soundjay.com/mechanical/sounds/mechanical-clunk-1.mp3"></audio>
+</div>
+
+<script>
+    // بيانات الـ 7 مستويات بـ 4 خيارات لكل سؤال بناءً على المصدر [1، 2]
+    const motorData = [
+        { title: "Basics & Energy", qs: [
+            { q: "The motor converts Electrical energy into...?", o: ["Thermal Energy", "Chemical Energy", "Mechanical Energy", "Nuclear Energy"], a: 2 },
+            { q: "Where can you find an electric motor?", o: ["Electric Heater", "Gas Stove", "Washing Machine", "Flashlight"], a: 2 },
+            { q: "The scientific principle of the motor is...?", o: ["Magnetic Flux", "Torque", "Self Induction", "Eddy Currents"], a: 1 }
+        ]},
+        { title: "Magnetic Structure", qs: [
+            { q: "The motor has two ... magnetic poles?", o: ["Flat", "Convex", "Concave", "Circular"], a: 2 },
+            { q: "Why are the magnets concave?", o: ["To cool the coil", "To concentrate the field", "To save space", "For decoration"], a: 1 },
+            { q: "Where is the coil placed?", o: ["Between the poles", "Outside the magnets", "Above the poles", "Behind the battery"], a: 0 }
+        ]},
+        { title: "The Internal Core", qs: [
+            { q: "What is inside the coil to increase efficiency?", o: ["Plastic Tube", "Soft Iron Core", "Air Gap", "Copper Rod"], a: 1 },
+            { q: "The iron core is divided into ... sheets?", o: ["Solid", "Thick", "Insulated", "Random"], a: 2 },
+            { q: "Sheets limit which type of currents?", o: ["Direct Current", "Eddy Currents", "Static Current", "Alternating Current"], a: 1 }
+        ]},
+        { title: "The Commutator", qs: [
+            { q: "The metallic cylinder is split into how many halves?", o: ["One", "Two", "Three", "Four"], a: 1 },
+            { q: "What is the split cylinder called?", o: ["Commutator", "Brush", "Inductor", "Fuse"], a: 0 },
+            { q: "The slit is ... to the plane of the coil?", o: ["Parallel", "Horizontal", "Diagonal", "Perpendicular"], a: 3 }
+        ]},
+        { title: "Power & Brushes", qs: [
+            { q: "The two brushes are made of...?", o: ["Steel", "Graphite/Carbon", "Silver", "Plastic"], a: 1 },
+            { q: "What transfers current to the coil?", o: ["Magnets", "Iron Core", "Brushes", "Air"], a: 2 },
+            { q: "The motor uses which power source?", o: ["Steam", "Solar Panel", "DC Battery", "Wind Turbine"], a: 2 }
+        ]},
+        { title: "Operation Logic", qs: [
+            { q: "The coil rotates due to the magnetic effect of...?", o: ["Heat", "Pressure", "Sound", "Electric Current"], a: 3 },
+            { q: "Which rule determines the force direction?", o: ["Fleming's Left Rule", "Right Hand Rule", "Lenz's Law", "Ohm's Law"], a: 0 },
+            { q: "Force depends on ... and Magnetic Field?", o: ["Heat", "Length", "Current", "Weight"], a: 2 }
+        ]},
+        { title: "Final Drive", qs: [
+            { q: "What keeps the rotation in one direction?", o: ["Soft Iron Core", "The Commutator", "Fixed Magnets", "The Brushes"], a: 1 },
+            { q: "If you disconnect the battery, the motor...?", o: ["Speeds up", "Explodes", "Stops", "Reverses"], a: 2 },
+            { q: "Torque is maximum when the coil is...?", o: ["Parallel to field", "Vertical to field", "Disconnected", "Melted"], a: 0 }
+        ]}
+    ];
+
+    let lIdx = 0, qIdx = 0, totalScore = 0;
+
+    function render() {
+        const stage = motorData[lIdx];
+        const quest = stage.qs[qIdx];
+        
+        document.getElementById('lvl-status').innerText = `LVL ${lIdx + 1}: ${stage.title}`;
+        document.getElementById('q-box').innerText = quest.q;
+        document.getElementById('prog').innerText = `${totalScore}/21`;
+        
+        const grid = document.getElementById('opt-grid');
+        grid.innerHTML = '';
+        quest.o.forEach((opt, i) => {
+            const b = document.createElement('button');
+            b.innerText = `${String.fromCharCode(65+i)}) ${opt}`;
+            b.onclick = () => verify(i);
+            grid.appendChild(b);
+        });
+    }
+
+    function verify(idx) {
+        const quest = motorData[lIdx].qs[qIdx];
+        const fb = document.getElementById('feedback');
+        const frame = document.getElementById('game-frame');
+
+        if (idx === quest.a) {
+            totalScore++;
+            fb.innerText = ">> CORE STABLE: VROOM!";
+            fb.style.color = "var(--neon-green)";
+            frame.classList.add('correct-flash');
+            document.getElementById('snd-vroom').play();
+            document.getElementById('rpm').innerText = totalScore * 450;
+            document.getElementById('temp').innerText = `${Math.floor((totalScore/21)*100)}%`;
+            
+            qIdx++;
+            if (qIdx >= 3) { qIdx = 0; lIdx++; }
+            
+            if (lIdx >= 7) {
+                document.getElementById('q-box').innerHTML = "<span style='color:var(--neon-green)'>🏆 MISSION COMPLETE: MASTER ENGINEER</span>";
+                document.getElementById('opt-grid').innerHTML = "<button onclick='location.reload()'>RESTART IGNITION</button>";
+                return;
+            }
+            setTimeout(() => {
+                frame.classList.remove('correct-flash');
+                render();
+            }, 1000);
+        } else {
+            fb.innerText = ">> SYSTEM FAILURE: CLANK!";
+            fb.style.color = "var(--neon-red)";
+            frame.classList.add('wrong-flash');
+            document.getElementById('snd-fail').play();
+            setTimeout(() => frame.classList.remove('wrong-flash'), 500);
+        }
+    }
+
+    render();
+</script>
+
+</body>
+</html>
